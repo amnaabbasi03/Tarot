@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+backend/*.json
+backend/app/service/auth.js
+backend/app/service/stripe.js
