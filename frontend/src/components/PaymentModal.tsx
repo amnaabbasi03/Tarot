@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import ActionButton from "./ActionButton";
 import { useRouter } from "next/navigation";
-
+import Cookies from "js-cookie";
+import { useModal } from "@/lib/ModalContext";
 interface PaymentModalProps {
   title?: string;
   subtitle?: string;
@@ -26,10 +27,24 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   isVisible = true,
 }) => {
   const router = useRouter();
+  const { openAuthModal, setIsStripeModalOpen } = useModal();
+
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    // Check auth session after mount
+    const authSession = Cookies.get("auth_session");
+    setIsAuthenticated(!!authSession);
+  }, []);
+
   if (!isVisible) return null;
+
   const handleSignupClick = () => {
-    onClose?.();
-    // router.push("/auth");
+    openAuthModal("signup");
+  };
+
+  const handlePaymentClick = () => {
+    setIsStripeModalOpen(true);
   };
   return (
     <div className="fixed inset-0  flex items-center justify-center bg-[#17120A17] backdrop-blur-md px-4 py-4 sm:px-8 sm:py-8 lg:px-16 lg:py-12 z-50">
@@ -43,9 +58,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         }}
       >
         {/* Main content container with padding and gap */}
-        <div className="w-full min-h-[500px] md:min-h-[600px] lg:min-h-[700px] p-6 sm:p-8 md:p-10 lg:p-16 flex flex-col lg:flex-row items-center justify-center gap-6 md:gap-8 lg:gap-[84px]">
+        <div className="w-full min-h-[400px] md:min-h-[600px] lg:min-h-[700px] p-4 sm:p-6 md:p-10 lg:p-16 flex flex-col lg:flex-row items-center justify-center gap-4 md:gap-8 lg:gap-[84px]">
           {/* Left image - 30% opacity - 35% width - smaller and blurred */}
-          <div className="flex-shrink-0 w-[200px] sm:w-[250px] lg:w-[35%] lg:max-w-[350px] lg:self-center">
+          <div className="flex-shrink-0 w-[120px] md:w-[200px] lg:w-[35%] lg:max-w-[350px] lg:self-center">
             <div
               className="relative w-full rounded-[21px] overflow-hidden bg-[#1A1410]"
               style={{
@@ -66,22 +81,11 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="flex-shrink-0 w-full lg:w-[65%] max-w-[500px] lg:max-w-none rounded-[21px] flex flex-col justify-center items-start lg:self-center space-y-3 sm:space-y-4 md:space-y-6 lg:space-y-8 py-4">
             {/* Title */}
 
-            <h3
-              className="text-2xl sm:text-3xl md:text-[48px] text-[#CA9E4A] font-extralight leading-[100%]"
-              style={{
-                fontFamily: "var(--font-josefin)",
-                fontWeight: 200,
-                letterSpacing: "0%",
-              }}
-            >
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl text-[#CA9E4A] font-light leading-[100%]">
               Unlock more <br /> questions with $1
-            </h3>
-
+            </h1>
             {/* Subtitle and description */}
-            <div
-              className="text-sm md:text-xl font-normal leading-[31px] text-[#D2C8E0]"
-              style={{ fontFamily: "var(--font-josefin)" }}
-            >
+            <div className="text-sm md:text-base font-light font-noto leading-[28px] text-[#E5E3DC]">
               For just <span className="font-bold">$1</span>, you can access 3 more questions.
               <br /> Validity of 7 days!
             </div>
@@ -89,73 +93,72 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
             {/* Button */}
             <div className="flex justify-start">
               <button
-                onClick={handleSignupClick}
+                onClick={isAuthenticated ? handlePaymentClick : handleSignupClick}
                 className="w-[157px] h-[42px] px-[18px] py-[12px] rounded-[40px] flex items-center justify-center text-[#2E2514] font-semibold bg-[#CA9E4A] hover:scale-95 transition-transform duration-150 ease-in-out"
               >
-                Sign Up & Pay
+                {isAuthenticated ? "Go to Payment" : "Sign Up & Pay"}
               </button>
             </div>
 
             {/* Payment icons section */}
-            <div className="flex flex-col items-start" style={{ fontFamily: "var(--font-josefin)" }}>
+            <div className="flex flex-col items-start text-shadow-custom w-full">
               <span
-                className="mb-3 text-gray-300"
+                className="mb-3 text-[#E5E3DC]"
                 style={{
                   fontWeight: 200,
-                  fontSize: "13px",
-                  lineHeight: "31px",
+                  fontSize: "12px",
+                  lineHeight: "18px",
                   letterSpacing: "0%",
                 }}
               >
                 Secure Payments via trusted gateways
               </span>
-              <div
-                className="flex items-center gap-4 sm:gap-8 bg-white/10 rounded-[12px]"
-                style={{
-                  width: "100%",
-                  maxWidth: "320px",
-                  height: "56px",
-                  paddingTop: "12px",
-                  paddingRight: "16px",
-                  paddingBottom: "12px",
-                  paddingLeft: "16px",
-                }}
-              >
-                <Image
-                  src="/images/paymentIcons/PayPal.svg"
-                  alt="paypal"
-                  width={32}
-                  height={32}
-                  className="flex-shrink-0"
-                />
-                <Image
-                  src="/images/paymentIcons/GooglePay.svg"
-                  alt="google-pay"
-                  width={32}
-                  height={32}
-                  className="flex-shrink-0"
-                />
-                <Image
-                  src="/images/paymentIcons/ApplePay.svg"
-                  alt="apple-pay"
-                  width={32}
-                  height={32}
-                  className="flex-shrink-0"
-                />
-                <Image
-                  src="/images/paymentIcons/MasterCard.svg"
-                  alt="mastercard"
-                  width={32}
-                  height={32}
-                  className="flex-shrink-0"
-                />
-                <Image
-                  src="/images/paymentIcons/Visa.svg"
-                  alt="visa"
-                  width={32}
-                  height={32}
-                  className="flex-shrink-0"
-                />
+              <div className="flex flex-wrap items-center gap-2 sm:gap-[7px] w-full sm:w-[370px] h-auto sm:h-[45px] p-2 sm:p-[6px] rounded-[12px]">
+                <div className="flex items-center justify-center flex-shrink-0 w-[56px] sm:w-[66px] h-[30px] sm:h-[33px] pt-1 pb-1 bg-[#E5E3DC] rounded-[4px]">
+                  <Image
+                    src="/images/paymentIcons/PayPal.svg"
+                    alt="paypal"
+                    width={26}
+                    height={25}
+                    className="flex-shrink-0"
+                  />
+                </div>
+                <div className="flex items-center justify-center flex-shrink-0 w-[56px] sm:w-[66px] h-[30px] sm:h-[33px] pt-1 pb-1 bg-[#E5E3DC] rounded-[4px]">
+                  <Image
+                    src="/images/paymentIcons/GooglePay.svg"
+                    alt="google-pay"
+                    width={26}
+                    height={25}
+                    className="flex-shrink-0"
+                  />
+                </div>
+                <div className="flex items-center justify-center flex-shrink-0 w-[56px] sm:w-[66px] h-[30px] sm:h-[33px] pt-1 pb-1 bg-[#E5E3DC] rounded-[4px]">
+                  <Image
+                    src="/images/paymentIcons/ApplePay.svg"
+                    alt="apple-pay"
+                    width={26}
+                    height={25}
+                    className="flex-shrink-0"
+                  />
+                </div>
+                <div className="flex items-center justify-center flex-shrink-0 w-[56px] sm:w-[66px] h-[30px] sm:h-[33px] pt-1 pb-1 bg-[#E5E3DC] rounded-[4px]">
+                  <Image
+                    src="/images/paymentIcons/MasterCard.svg"
+                    alt="mastercard"
+                    width={26}
+                    height={25}
+                    className="flex-shrink-0"
+                  />
+                </div>
+                <div className="flex items-center justify-center flex-shrink-0 w-[56px] sm:w-[66px] h-[30px] sm:h-[33px] pt-1 pb-1 bg-[#E5E3DC] rounded-[4px]">
+                  <Image
+                    src="/images/paymentIcons/Visa.svg"
+                    alt="visa"
+                    width={26}
+                    height={25}
+                    className="flex-shrink-0"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -165,17 +168,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         {onClose && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-6 w-9 h-9 flex items-center justify-center text-[#D2C8E0] hover:text-[#E5C68B] transition-colors z-10 bg-black/40 rounded-full"
+            className="absolute top-4 right-8 text-[#7F6B44] text-[24px] md:text-[28px] hover:text-[#CA9E4A] transition-colors z-10"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M18 6L6 18M6 6L18 18"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            ✕
           </button>
         )}
       </motion.div>

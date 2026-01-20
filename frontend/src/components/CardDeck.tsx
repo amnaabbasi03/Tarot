@@ -1,21 +1,45 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import TarotCardBack from "./TarotCardBack";
 import { Button } from "./ui/moving-border";
+import Image from "next/image";
 
 interface CardDeckProps {
   onCardSelect?: (cardIndex: number) => void;
   cardCount?: number;
+  disableMovingBorder?: boolean;
+  enableSound?: boolean;
 }
 
-const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => {
+const CardDeck: React.FC<CardDeckProps> = ({
+  onCardSelect,
+  cardCount = 78,
+  disableMovingBorder = false,
+  enableSound = true,
+}) => {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [screenWidth, setScreenWidth] = useState(1024);
   const [isShuffling, setIsShuffling] = useState(false);
   const [shufflePhase, setShufflePhase] = useState<"idle" | "gathering" | "spreading">("idle");
   const [hasInitiallySpread, setHasInitiallySpread] = useState(false);
+  const shuffleSoundRef = useRef<HTMLAudioElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  // Initialize audio element
+  useEffect(() => {
+    shuffleSoundRef.current = new Audio("/sounds/card-shuffle.mp3");
+    shuffleSoundRef.current.volume = 0.5;
+
+    return () => {
+      if (shuffleSoundRef.current) {
+        shuffleSoundRef.current.pause();
+        shuffleSoundRef.current = null;
+      }
+    };
+  }, []);
 
   React.useEffect(() => {
     const updateScreenWidth = () => {
@@ -30,9 +54,17 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setHasInitiallySpread(true);
+
+      // Play shuffle sound on initial spread if enabled
+      if (enableSound && shuffleSoundRef.current) {
+        shuffleSoundRef.current.currentTime = 0;
+        shuffleSoundRef.current.play().catch((error) => {
+          console.error("Error playing initial shuffle sound:", error);
+        });
+      }
     }, 500); // Cards will spread after 500ms
     return () => clearTimeout(timer);
-  }, []);
+  }, [enableSound]);
 
   const handleCardClick = (index: number) => {
     if (onCardSelect && !isShuffling) {
@@ -44,29 +76,34 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
     setIsShuffling(true);
     setShufflePhase("gathering");
 
+    // Play shuffle sound if enabled
+    if (enableSound && shuffleSoundRef.current) {
+      shuffleSoundRef.current.currentTime = 0; // Reset to start
+      shuffleSoundRef.current.play().catch((error) => {
+        console.error("Error playing shuffle sound:", error);
+      });
+    }
+
     // After gathering completes, start spreading
     setTimeout(() => {
       setShufflePhase("spreading");
-    }, 700); // Gather duration + small pause
+    }, 800); // Gather duration + small pause
 
     // Reset shuffling state after animation completes
     setTimeout(() => {
       setIsShuffling(false);
       setShufflePhase("idle");
-    }, 1800); // Total animation duration
+    }, 2200); // Total animation duration adjusted for more cards
   };
 
   // Responsive card dimensions
   const isSmallScreen = screenWidth < 768;
   const cardWidth = 130;
-  const cardHeight = isSmallScreen ? 160 : 205;
+  const cardHeight = isSmallScreen ? 170 : 205;
   const cardOffset = isSmallScreen ? 20 : 30;
 
-  // Calculate displayCardCount to fit within screen width without scrolling
-  const maxWidth = screenWidth - 100; // Account for margins/padding
-  const maxCards = Math.floor((maxWidth - cardWidth) / cardOffset) + 1;
-  const displayCardCount = Math.min(cardCount, maxCards);
-
+  // Always show all cards with horizontal scrolling on smaller screens
+  const displayCardCount = cardCount;
   const containerWidth = (displayCardCount - 1) * cardOffset + cardWidth;
 
   // Get animation variants for each card
@@ -93,7 +130,7 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
         transition: {
           duration: 0.8,
           ease: [0, 0, 0.2, 1] as const,
-          delay: (displayCardCount - index) * 0.03, // Staggered spreading
+          delay: (displayCardCount - index) * 0.008, // Adjusted for 78 cards
         },
       },
       // Gather phase - cards collapse to center, stacking vertically
@@ -106,7 +143,7 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
         transition: {
           duration: 0.5,
           ease: [0.32, 0, 0.67, 0] as const, // Fast ease-in
-          delay: index * 0.015, // Quick staggered gathering
+          delay: index * 0.005, // Adjusted for 78 cards
         },
       },
       // Spread phase - cards return to original positions
@@ -119,7 +156,7 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
         transition: {
           duration: 0.6,
           ease: [0, 0, 0.2, 1] as const, // Smooth ease-out
-          delay: (displayCardCount - index) * 0.02, // Staggered spreading (reverse order)
+          delay: (displayCardCount - index) * 0.008, // Adjusted for 78 cards
         },
       },
       // Hover state - only changes y and scale, keeps x position
@@ -139,18 +176,36 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
     };
   };
 
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    const checkOverflow = () => {
+      if (!el) {
+        setIsOverflowing(containerWidth > screenWidth);
+        return;
+      }
+      setIsOverflowing(el.scrollWidth > el.clientWidth);
+    };
+
+    checkOverflow();
+    window.addEventListener("resize", checkOverflow);
+    return () => window.removeEventListener("resize", checkOverflow);
+  }, [containerWidth, screenWidth]);
+
   return (
     <div className="flex flex-col items-center justify-center w-full gap-4 lg:gap-6">
       <div
-        className="flex items-center justify-center w-full"
-        style={{ height: `${cardHeight + 85}px` }}
+        ref={scrollContainerRef}
+        className={`flex items-center ${
+          isOverflowing ? "justify-start" : "justify-center"
+        } w-full overflow-x-auto pb-4 pt-8 `}
+        style={{ height: `${cardHeight + 80}px` }}
       >
         <div
           className="relative"
           style={{
-            width: `${containerWidth}px`,
-            height: `${cardHeight}px`,
+            minWidth: `${containerWidth}px`,
             maxWidth: "100%",
+            height: `${cardHeight}px`,
           }}
         >
           {Array.from({ length: displayCardCount }).map((_, index) => {
@@ -192,63 +247,56 @@ const CardDeck: React.FC<CardDeckProps> = ({ onCardSelect, cardCount = 20 }) => 
           })}
         </div>
       </div>
-      <div className="-mt-10">
+      <div className="w-full flex items-center justify-center gap-2 md:gap-4">
+        <button
+          aria-label="Scroll left"
+          onClick={() => {
+            const el = scrollContainerRef.current;
+            if (!el) return;
+            const amount = Math.round(el.clientWidth * 0.8);
+            el.scrollBy({ left: -amount, behavior: "smooth" });
+          }}
+          className={`p-2 rounded-full ${
+            !isOverflowing ? "opacity-40 pointer-events-none" : "hover:bg-white/5"
+          }`}
+        >
+          <Image src="/images/arrow-left.svg" alt="Scroll left" width={14} height={14} />
+        </button>
+
+        <p className="font-light text-[14px] leading-[1] tracking-normal text-center text-[#E5E3DC] text-shadow-custom">
+          Scroll to choose
+        </p>
+
+        <button
+          aria-label="Scroll right"
+          onClick={() => {
+            const el = scrollContainerRef.current;
+            if (!el) return;
+            const amount = Math.round(el.clientWidth * 0.8);
+            el.scrollBy({ left: amount, behavior: "smooth" });
+          }}
+          className={`p-2 rounded-full ${
+            !isOverflowing ? "opacity-40 pointer-events-none" : "hover:bg-white/5"
+          }`}
+        >
+          <Image src="/images/arrow-right.svg" alt="Scroll right" width={14} height={14} />
+        </button>
+      </div>
+      <div className="">
         {/* Shuffle Button */}
         <Button
           onClick={handleShuffle}
           disabled={isShuffling}
-          borderRadius="0.75rem"
+          borderRadius="40px"
           duration={3000}
-          containerClassName="h-8 w-32 md:h-16 md:w-60"
-          className={`bg-[#0A0A0A] text-[#D2C8E0] px-3 py-0.5 font-josefin text-sm md:px-6 md:py-2 md:text-lg transition-all ${
-            isShuffling ? "opacity-50 cursor-not-allowed" : "hover:scale-100"
+          containerClassName="h-10 w-44"
+          className={`bg-[#0A0A0A] text-[#CA9E4A] px-4   text-base md:px-4  transition-all ${
+            isShuffling ? "opacity-60 cursor-not-allowed" : "hover:scale-100"
           }`}
-          borderClassName="h-8 w-32 md:h-16 md:w-60 bg-gradient-to-r from-[#D2C8E0] via-[#8B7355] to-[#D2C8E0]"
+          borderClassName="h-10 w-32  bg-gradient-to-r from-[#D2C8E0] via-[#8B7355] to-[#D2C8E0]"
+          // disableAnimation={disableMovingBorder}
         >
-          {isShuffling ? (
-            <span className="flex items-center gap-2 leading-none">
-              <svg
-                className="animate-spin h-4 w-4 md:h-5 md:w-5"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-              </svg>
-              Shuffling...
-            </span>
-          ) : (
-            <span className="flex items-center gap-2 leading-none">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-4 w-4 md:h-5 md:w-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 4h4l4 8h4" />
-                <path d="M4 20h4l4-8h4" />
-                <path d="M18 4l2 2-2 2" />
-                <path d="M18 16l2 2-2 2" />
-              </svg>
-              <span className="mt-1">Shuffle Cards</span>
-            </span>
-          )}
+          {isShuffling ? <span> Shuffling...</span> : <span>Re-shuffle Cards</span>}
         </Button>
       </div>
     </div>

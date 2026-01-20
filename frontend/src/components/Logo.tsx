@@ -9,7 +9,7 @@ interface LogoProps {
 const Logo: React.FC<LogoProps> = ({ className = "" }) => {
   return (
     <div
-      className={`${className} relative w-[34.78px] h-[29.26px] md:w-[83.82px] md:h-[70.51px]`}
+      className={`${className} relative w-[48px] h-[40px] md:w-[83.82px] md:h-[70.51px]`}
     >
       <Image
         src={images.logo}

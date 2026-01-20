@@ -2,6 +2,7 @@ const { logger: log } = require('../utils/log/index');
 const {
   signup,
   login,
+  verifyOTP,
   getUserDetailsByToken,
   getBasicTokenByClientId,
 } = require('../service/auth');
@@ -9,13 +10,24 @@ const Response = require('../utils/res/index');
 
 async function signupController(userData) {
   try {
-    log.info(`🔍 Signing up user: ${userData.userName}`);
+    // Validate required fields
+    if (!userData.email || userData.email.trim() === '') {
+      log.warn('❌ Email is required');
+      return new Response('error', 400, 'Email is required', null);
+    }
+
+    if (!userData.firstName || userData.firstName.trim() === '') {
+      log.warn('❌ First name is required');
+      return new Response('error', 400, 'First name is required', null);
+    }
+
+    log.info(`🔍 Signing up user: ${userData.email}`);
     const result = await signup(userData);
     if (!result) {
       log.warn(`❌ User already exists: ${userData.email}`);
       return new Response('error', 409, 'User already exists', null);
     }
-    log.info(`✅ User signed up: ${result.user.userName}`);
+    log.info(`✅ User signed up: ${result.user.email}`);
     return new Response('success', 201, 'User signed up successfully', result);
   } catch (error) {
     log.error(`❌ Error during signup: ${error.message}`);
@@ -23,19 +35,35 @@ async function signupController(userData) {
   }
 }
 
-async function loginController(email, password) {
+async function loginController(email) {
   try {
     log.info(`🔍 Logging in user with email: ${email}`);
-    const result = await login(email, password);
+    const result = await login(email);
     if (!result) {
-      log.warn(`❌ Invalid credentials for email: ${email}`);
-      return new Response('error', 401, 'Invalid credentials', null);
+      log.warn(`❌ User not found for email: ${email}`);
+      return new Response('error', 404, 'User not found', null);
     }
-    log.info(`✅ User logged in: ${result.user.userName}`);
-    return new Response('success', 200, 'Login successful', result);
+    log.info(`✅ OTP sent to user: ${email}`);
+    return new Response('success', 200, 'OTP sent to your email', result);
   } catch (error) {
     log.error(`❌ Error during login: ${error.message}`);
-    return new Response('error', 500, 'Failed to login', null);
+    return new Response('error', 500, 'Failed to send OTP', null);
+  }
+}
+
+async function verifyOTPController(email, otp) {
+  try {
+    log.info(`🔍 Verifying OTP for email: ${email}`);
+    const result = await verifyOTP(email, otp);
+    if (!result) {
+      log.warn(`❌ Invalid or expired OTP for email: ${email}`);
+      return new Response('error', 401, 'Invalid or expired OTP', null);
+    }
+    log.info(`✅ OTP verified successfully for user: ${email}`);
+    return new Response('success', 200, 'OTP verified successfully', result);
+  } catch (error) {
+    log.error(`❌ Error during OTP verification: ${error.message}`);
+    return new Response('error', 500, 'Failed to verify OTP', null);
   }
 }
 
@@ -120,6 +148,7 @@ async function getBasicTokenByClientIdController(clientId) {
 module.exports = {
   signupController,
   loginController,
+  verifyOTPController,
   getUserDetailsByTokenController,
   allowedToAccessResourceController,
   getBasicTokenByClientIdController,

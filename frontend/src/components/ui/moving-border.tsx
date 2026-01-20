@@ -18,6 +18,8 @@ export function Button({
   borderClassName,
   duration,
   className,
+  disableAnimation = false,
+  disabled = false,
   ...otherProps
 }: {
   borderRadius?: string;
@@ -27,10 +29,15 @@ export function Button({
   borderClassName?: string;
   duration?: number;
   className?: string;
+  disableAnimation?: boolean;
+  disabled?: boolean;
   [key: string]: any;
 }) {
+  const hasAnimation = !disableAnimation && !disabled && duration && duration > 0;
+
   return (
     <Component
+      disabled={disabled}
       className={cn(
         "relative h-16 w-60 overflow-hidden bg-transparent p-[1px] text-xl bg-[#291E09]",
         containerClassName
@@ -40,20 +47,23 @@ export function Button({
       }}
       {...otherProps}
     >
-      <div className="absolute inset-0" style={{ borderRadius: `calc(${borderRadius} * 0.96)` }}>
-        <MovingBorder duration={duration} rx="30%" ry="30%">
-          <div
-            className={cn(
-              "h-20 w-72 bg-[radial-gradient(#CA9E4A_40%,transparent_60%)] opacity-[0.8]",
-              borderClassName
-            )}
-          />
-        </MovingBorder>
-      </div>
+      {hasAnimation && (
+        <div className="absolute inset-0" style={{ borderRadius: `calc(${borderRadius} * 0.96)` }}>
+          <MovingBorder duration={duration} rx="30%" ry="30%">
+            <div
+              className={cn(
+                "h-20 w-72 bg-[radial-gradient(#CA9E4A_40%,transparent_60%)] opacity-[0.8]",
+                borderClassName
+              )}
+            />
+          </MovingBorder>
+        </div>
+      )}
 
       <div
         className={cn(
-          "relative flex h-full w-full items-center justify-center border border-slate-800 bg-slate-900/[0.8] text-sm text-white antialiased backdrop-blur-xl",
+          "relative flex h-full w-full items-center justify-center bg-slate-900/[0.8] text-sm text-white antialiased backdrop-blur-xl",
+          disabled ? "border border-[#7F6B4499]" : "",
           className
         )}
         style={{
@@ -90,8 +100,27 @@ export const MovingBorder = ({
     }
   });
 
-  const x = useTransform(progress, (val) => pathRef.current?.getPointAtLength(val).x);
-  const y = useTransform(progress, (val) => pathRef.current?.getPointAtLength(val).y);
+  const x = useTransform(progress, (val) => {
+    try {
+      const el = pathRef.current;
+      if (!el || typeof el.getPointAtLength !== "function") return 0;
+      const pt = el.getPointAtLength(val);
+      return pt?.x ?? 0;
+    } catch (e) {
+      // Path might be empty during initial render on some devices/sizes — return fallback 0
+      return 0;
+    }
+  });
+  const y = useTransform(progress, (val) => {
+    try {
+      const el = pathRef.current;
+      if (!el || typeof el.getPointAtLength !== "function") return 0;
+      const pt = el.getPointAtLength(val);
+      return pt?.y ?? 0;
+    } catch (e) {
+      return 0;
+    }
+  });
 
   const transform = useMotionTemplate`translateX(${x}px) translateY(${y}px) translateX(-50%) translateY(-50%)`;
 

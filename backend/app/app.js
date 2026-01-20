@@ -16,6 +16,11 @@ app.use(require('body-parser').json());
 
 // Public routes (no authentication required)
 app.use('/api/stripe/callback', require('./routes/stripe-public'));
+app.use('/api/tarot-ask', require('./routes/tarot-ask-public'));
+app.use(
+  '/api/webhook/user-query-response',
+  require('./routes/userQueryResponse-webhook-public'),
+);
 
 // Protected routes (authentication required)
 app.use(authorizer);
@@ -81,8 +86,8 @@ async function startServer() {
     log.info('✅ Database connection established');
 
     // Start the server only after successful DB connection
-    app.listen(3000, () => {
-      log.info('✅ Server Listening on port 3000');
+    app.listen(3000, '0.0.0.0', () => {
+      log.info('✅ Server Listening on port 3000 (0.0.0.0)');
     });
   } catch (error) {
     log.error('❌ Error during startup:', error);

@@ -68,6 +68,13 @@ function getAuth() {
   return admin.auth();
 }
 
+function getAdmin() {
+  if (!firebaseApp) {
+    initializeFirebase();
+  }
+  return admin;
+}
+
 function getFirebaseConfig() {
   return {
     apiKey: process.env.FIREBASE_API_KEY,
@@ -85,4 +92,5 @@ module.exports = {
   getAuth,
   admin,
   getFirebaseConfig,
+  getAdmin
 };

@@ -32,9 +32,12 @@ export { db };
 /**
  * Save or update user session in Firestore
  * @param uuid - The device UUID
- * @param quota - The quota value (default 0)
+ * @param quota - The quota value (default 1)
+ *
+ * Note: quota now represents how many free uses remain. We initialize with 1 free use
+ * and decrement on each use (see `decrementQuota`).
  */
-export async function saveUserSession(uuid: string, quota: number = 0) {
+export async function saveUserSession(uuid: string, quota: number = 1) {
   try {
     const docRef = doc(db, "users_sessions", uuid);
     await setDoc(
@@ -45,7 +48,7 @@ export async function saveUserSession(uuid: string, quota: number = 0) {
       },
       { merge: true }
     );
-    console.log("User session saved:", uuid);
+    // console.log("User session saved:", uuid);
   } catch (error) {
     console.error("Error saving user session:", error);
   }
@@ -72,17 +75,20 @@ export async function getUserSession(uuid: string) {
 }
 
 /**
- * Increment the quota for a user session
+ * Decrement the quota for a user session
  * @param uuid - The device UUID
+ *
+ * Uses Firestore numeric increment with a negative value to safely decrement
+ * and avoid race conditions when multiple clients update the same doc.
  */
-export async function incrementQuota(uuid: string) {
+export async function decrementQuota(uuid: string) {
   try {
     const docRef = doc(db, "users_sessions", uuid);
     await updateDoc(docRef, {
-      quota: increment(1),
+      quota: increment(-1),
     });
-    console.log("Quota incremented for:", uuid);
+    // console.log("Quota decremented for:", uuid);
   } catch (error) {
-    console.error("Error incrementing quota:", error);
+    console.error("Error decrementing quota:", error);
   }
 }

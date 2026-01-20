@@ -7,8 +7,11 @@ const {
   UpdateDateColumn,
   BeforeInsert,
   BeforeUpdate,
+  OneToMany,
 } = require('typeorm');
 const { Role } = require('./role.entity');
+const { UserQueryResponse } = require('./userQueryResponse.entity');
+const { Thread } = require('./thread.entity');
 const bcrypt = require('bcrypt');
 
 @Entity({ name: 'users' })
@@ -16,7 +19,7 @@ class User {
   @PrimaryGeneratedColumn()
   id;
 
-  @Column({ type: 'varchar', length: 100, nullable: false, unique: true })
+  @Column({ type: 'varchar', length: 100, nullable: true, unique: true })
   userName;
 
   @Column({ type: 'varchar', length: 100, nullable: false })
@@ -45,6 +48,21 @@ class User {
 
   @ManyToMany(() => Role, (role) => role.users)
   roles;
+
+  @OneToMany(
+    () => UserQueryResponse,
+    (userQueryResponse) => userQueryResponse.user,
+  )
+  userQueryResponses;
+
+  @OneToMany(() => Thread, (thread) => thread.user)
+  threads;
+
+  @OneToMany(
+    () => require('./userOtp.entity').UserOTP,
+    (userOtp) => userOtp.user,
+  )
+  userOtps;
 
   @CreateDateColumn()
   createdAt;

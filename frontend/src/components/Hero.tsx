@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Input from "./Input";
+import AnimatedInstructions from "./AnimatedInstructions";
 
 interface HeroProps {
   onSubmit: (question: string) => void;
@@ -50,7 +51,6 @@ const Hero: React.FC<HeroProps> = ({ onSubmit }) => {
     const trimmed = text.trim().toLowerCase();
     // Ends with '?' → consider as question
     if (trimmed.endsWith("?")) return true;
-    // Check if it starts with a question word
     return questionWords.some((q) => trimmed.startsWith(q + " "));
   };
 
@@ -71,10 +71,10 @@ const Hero: React.FC<HeroProps> = ({ onSubmit }) => {
   };
 
   return (
-    <div className="relative z-10 flex flex-col items-center w-full h-[calc(100vh-80px)] pt-0 md:pt-0 pb-0 md:pb-0 md:justify-center md:space-y-6">
+    <div className="relative z-10 flex flex-col items-center w-full min-h-screen pt-0 md:pt-0 pb-0 md:pb-0 justify-between md:justify-center md:space-y-6 overflow-auto">
       {/* Background Overlay - Appears when focused */}
       <motion.div
-        className="fixed inset-0 z-0 flex items-center justify-center pointer-events-none"
+        className="absolute md:fixed inset-0 z-0 flex items-center justify-center pointer-events-none"
         initial={{ opacity: 0 }}
         animate={{ opacity: isFocused ? 1 : 0 }}
         transition={{ duration: 0.5 }}
@@ -83,12 +83,12 @@ const Hero: React.FC<HeroProps> = ({ onSubmit }) => {
       </motion.div>
 
       {/* Top Section: Cosmic Wheel + Title + Input */}
-      <div className="flex flex-col items-center justify-end md:justify-around w-full flex-1 px-4 md:flex-none md:space-y-6 pb-8 md:pb-0 relative z-10">
+      <div className="flex flex-col items-center justify-between md:justify-around w-full flex-1 px-4 md:flex-none md:space-y-4 pb-1 md:pb-0 pt-4 md:pt-12 relative z-10 h-[75%] md:h-auto mb-6">
         {/* Cosmic Wheel - Fades down when focused */}
         <motion.div
-          className="relative w-62 md:w-[458px] h-60 md:h-[458px] mb-2 md:mb-0 mt-6 md:mt-12 flex-shrink-0"
+          className="relative w-[302px] md:w-[448px] h-[302px] md:h-[448px] mb-1 md:mb-0 mt-6 md:mt-8 flex-shrink-0 rounded-[229px] overflow-hidden"
           animate={{
-            opacity: isFocused ? 0.2 : 1,
+            opacity: isFocused ? 0.2 : screenSize === "small" ? 1 : 1,
           }}
           transition={{ duration: 0.5, ease: "easeInOut" }}
         >
@@ -101,63 +101,38 @@ const Hero: React.FC<HeroProps> = ({ onSubmit }) => {
           style={{ maxWidth: "100%" }}
           animate={{
             y: isFocused ? (screenSize === "small" ? -330 : screenSize === "medium" ? -450 : -500) : 0,
-            scale: isFocused ? 0.5 : 1,
+            scale: isFocused ? 0.6 : 1,
           }}
           transition={{ duration: 0.5, ease: "easeInOut" }}
         >
           <h1
-            className="text-[36px] md:text-[53px] max-w-[350px] md:max-w-[1001px] 
-             font-extralight md:font-extralight tracking-wide mb-2 md:mb-6 text-center"
-            style={{
-              color: "#D2C8E0",
-              fontFamily: "var(--font-josefin)",
-              textShadow: "0px 4px 4px #00000040",
-              filter: "drop-shadow(0px 4px 4px #E5C68BCC)",
-              fontWeight: "200",
-            }}
+            className="text-[28px] sm:text-[32px] md:text-[52px] max-w-[341px] md:max-w-[752px] 
+             font-light md:font-light tracking-normal mb-1 md:mb-4 text-center text-[#D2C8E0] text-shadow-custom"
           >
-            Ask the Universe
+            Ask the Universe a
             <br className="md:hidden" />
-            <span className="inline-block">&nbsp;a Question</span>
+            <span className="inline-block">&nbsp;Question</span>
           </h1>
         </motion.div>
 
-        {/* Guidance Text - Slides up from bottom when focused */}
-        <motion.div
-          className="absolute w-full text-center pointer-events-none"
-          style={{ top: "50%", left: "50%", x: "-50%" }}
-          initial={{ y: 200, opacity: 0 }}
-          animate={{
-            y: isFocused ? -80 : 200,
-            opacity: isFocused ? 1 : 0,
-          }}
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-        >
-          <p
-            className="text-xl md:text-[52px] font-extralight tracking-wider leading-[1.15]"
-            style={{ color: "#7F745F" }}
-          >
-            Take a deep breath.
-            <br />
-            Focus on your question or <br />
-            situation.
-          </p>
-        </motion.div>
+        <AnimatedInstructions isFocused={isFocused} />
 
         {/* Input - Always in same position */}
-        <div className="w-full max-w-[800px] mx-auto flex flex-col">
+        <div className="w-full max-w-[800px] mx-auto flex flex-col ">
           {error && <p className="text-red-500 text-sm mb-2 text-center">{error}</p>}
-          {isFocused && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="text-xs md:text-[12px] font-light pl-2 md:pl-8 mb-2 text-left"
-              style={{ color: "#5A5660" }}
-            >
-              We are currently supporting English language only, shortly we will add more languages.
-            </motion.p>
-          )}
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: isFocused ? 0.3 : 0 }}
+            transition={{ delay: isFocused ? 0.3 : 0 }}
+            className="text-xs md:text-[12px] font-light pl-2 md:pl-3 mb-2 text-left h-auto"
+            style={{ color: "#E5E3DC" }}
+          >
+            We are currently supporting English language only{" "}
+            <span className="inline sm:hidden">
+              <br />
+            </span>{" "}
+            shortly we will add more languages
+          </motion.p>
           <Input
             placeholder="Eg. How can I align my career with my true calling?"
             value={question}
@@ -178,10 +153,10 @@ const Hero: React.FC<HeroProps> = ({ onSubmit }) => {
           opacity: 1,
         }}
       >
-        <p className="text-lg md:text-[24px] font-extralight tracking-wide mb-2 text-[#E5C68B]">
-          Your intuition meets AI wisdom
+        <p className="mb-2 font-noto font-extralight text-[20px] leading-[100%] tracking-normal text-center text-[#7F6B44] text-shadow-custom">
+          Your intuition meets AI wisdom!
         </p>
-        <p className="text-sm md:text-base font-light text-primaryMain leading-[20px]">
+        <p className="font-noto font-light text-xs leading-[18px] tracking-normal text-center text-[#E5E3DC] text-shadow-custom opacity-40">
           Advanced AI meets ancient tarot wisdom to deliver personalized, <br /> intuitive readings
           anytime you seek guidance
         </p>

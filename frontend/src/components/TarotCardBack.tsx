@@ -27,7 +27,7 @@ const TarotCardBack: React.FC<TarotCardBackProps> = ({
         alt="Tarot Card Back"
         width={width}
         height={height}
-        className="w-full h-full object-cover"
+        className="w-full h-full sm:object-cover"
       />
     </div>
   );

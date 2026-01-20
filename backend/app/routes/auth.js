@@ -1,5 +1,9 @@
 const router = require('express').Router();
-const { signupController, loginController } = require('../controllers/auth');
+const {
+  signupController,
+  loginController,
+  verifyOTPController,
+} = require('../controllers/auth');
 
 router.post('/signup', async (req, res) => {
   const response = await signupController(req.body);
@@ -7,8 +11,14 @@ router.post('/signup', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  const response = await loginController(email, password);
+  const { email } = req.body;
+  const response = await loginController(email);
+  return res.status(response.statusCode).json(response.toJSON());
+});
+
+router.post('/verify-otp', async (req, res) => {
+  const { email, otp } = req.body;
+  const response = await verifyOTPController(email, otp);
   return res.status(response.statusCode).json(response.toJSON());
 });
 

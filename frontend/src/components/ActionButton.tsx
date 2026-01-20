@@ -17,18 +17,18 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 }) => {
   const bgColor =
     variant === "primary"
-      ? "bg-secondaryMain hover:bg-secondaryMain/80 text-white"
+      ? "bg-secondaryMain hover:bg-secondaryMain/80"
       : "bg-transparent border border-secondary hover:border-secondary/70";
-  const textColor = variant === "primary" ? "text-tertiary" : "text-secondary";
+  // const textColor = variant === "primary" ? "text-tertiary" : "text-secondary";
 
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`px-6 py-3 rounded-3xl font-medium transition-all duration-200 ${bgColor} ${textColor} ${
+      className={`px-6 py-3 text-[#2E2514] rounded-3xl font-medium transition-all duration-200 ${bgColor}  ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
       } ${className}`}
-      style={{ fontFamily: "var(--font-josefin)" }}
+     
     >
       {children}
     </button>

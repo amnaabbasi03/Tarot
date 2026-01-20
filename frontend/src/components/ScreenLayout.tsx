@@ -4,7 +4,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import images from "@/constants/images";
 import Logo from "./Logo";
-import PageHeader from "./PageHeader";
+import SignInMenuItem from "./SignInMenuItem";
 import { useModal } from "@/lib/ModalContext";
 
 // Dynamically import SparklesCore with no SSR to prevent hydration issues
@@ -14,6 +14,12 @@ const SparklesCore = dynamic(
     ssr: false,
   }
 );
+
+// Dynamically import AuthModal
+const AuthModal = dynamic(() => import("./AuthModal"), { ssr: false });
+
+// Dynamically import StripePaymentModal
+const StripePaymentModal = dynamic(() => import("./StripePaymentModal"), { ssr: false });
 
 interface ScreenLayoutProps {
   children: React.ReactNode;
@@ -30,7 +36,7 @@ const ScreenLayout: React.FC<ScreenLayoutProps> = ({
   headerText = "Ask the Universe a Question",
   className = "",
 }) => {
-  const { isPaymentModalOpen } = useModal();
+  const { isPaymentModalOpen, isAuthModalOpen, isStripeModalOpen } = useModal();
 
   return (
     <div className={`min-h-[100dvh] relative flex flex-col overflow-x-hidden ${className}`}>
@@ -58,20 +64,25 @@ const ScreenLayout: React.FC<ScreenLayoutProps> = ({
 
       {/* Logo */}
       {showLogo && (
-        <div className={isPaymentModalOpen ? "filter blur-sm" : ""}>
-          <Logo className="fixed top-1 md:top-10 left-1/2 -translate-x-1/2 md:left-12 md:translate-x-0 z-20" />
+        <div
+          className={isPaymentModalOpen || isAuthModalOpen || isStripeModalOpen ? "filter blur-sm" : ""}
+        >
+          <Logo className="fixed top-4 md:top-8 left-12 -translate-x-1/2 md:left-12 md:translate-x-0 z-20" />
         </div>
       )}
 
-      {/* Header */}
-      {showHeader && (
-        <div className="relative z-10 mt-8 text-center">
-          <PageHeader text={headerText} />
-        </div>
-      )}
+      <div className="fixed top-4 right-4 z-50 mt-0 text-center">
+        <SignInMenuItem />
+      </div>
 
       {/* Content */}
-      <div className="absolute z-10 inset-0 w-full h-full">{children}</div>
+      <div className="absolute z-10  inset-0 w-full h-full ">{children}</div>
+
+      {/* Auth Modal */}
+      <AuthModal />
+
+      {/* Stripe Payment Modal */}
+      <StripePaymentModal />
     </div>
   );
 };

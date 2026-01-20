@@ -14,6 +14,7 @@ interface InputProps {
   isFocused?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  disableMovingBorder?: boolean;
 }
 
 const Input: React.FC<InputProps> = ({
@@ -29,6 +30,7 @@ const Input: React.FC<InputProps> = ({
   isFocused = false,
   onFocus,
   onBlur,
+  disableMovingBorder = false,
 }) => {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === "Enter") {
@@ -46,13 +48,12 @@ const Input: React.FC<InputProps> = ({
     }
   };
 
-  const inputClasses = `w-full rounded-lg text-secondary focus:outline-none transition-colors resize-none placeholder:text-[#D2C8E0]/30 ${
+  const inputClasses = `w-full rounded-[16px] text-secondary font-light focus:outline-none transition-colors resize-none placeholder:text-[#E5E3DC]/20 text-base ${
     isFocused ? "border border-[#CA9E4A]" : "border-0"
-  } max-w-[100%] lg:max-w-[752px]`;
+  } max-w-[100%]`;
   const inputStyles = {
     backgroundColor: "#0A0A0A",
-    fontFamily: "var(--font-josefin)",
-    color: "#D2C8E0",
+    color: "#E5E3DC",
     height: isTextarea ? "127px" : "auto",
   };
 
@@ -60,14 +61,17 @@ const Input: React.FC<InputProps> = ({
     <div className={`relative w-full overflow-hidden ${maxWidth}`}>
       <Button
         as="div"
-        borderRadius="0.5rem"
+        borderRadius="16px"
         duration={5000}
+        disableAnimation={disableMovingBorder}
+        disabled={disabled}
         className="bg-transparent p-0 w-full h-full"
-        containerClassName="w-full h-full mx-auto lg:w-[752px]"
+        containerClassName="w-full h-full mx-auto"
         borderClassName="bg-gradient-to-r from-[#D2C8E0] via-[#8B7355] to-[#D2C8E0]"
       >
         {isTextarea ? (
           <textarea
+            id="tarot-input"
             placeholder={placeholder}
             value={value}
             onChange={onChange}
@@ -79,6 +83,7 @@ const Input: React.FC<InputProps> = ({
           />
         ) : (
           <input
+            id="tarot-input"
             type="text"
             placeholder={placeholder}
             value={value}
@@ -94,10 +99,10 @@ const Input: React.FC<InputProps> = ({
           <button
             onClick={onSubmit}
             disabled={disabled || isLoading}
-            className={`absolute right-2 bottom-4 bg-secondaryMain hover:bg-secondaryMain/80 
-             text-[#2E2514] px-1 rounded-2xl font-medium transition-colors 
+            className={`absolute right-2 bottom-2 bg-secondaryMain hover:bg-secondaryMain/80 
+             text-[#2E2514] px-1 rounded-[40px] font-medium transition-colors 
              w-[66px] h-[40px] flex items-center justify-center text-lg ${
-               disabled || isLoading ? "opacity-50 cursor-not-allowed" : ""
+               disabled || isLoading ? "bg-[#7F6B44] hover:bg-[#7F6B44] cursor-not-allowed" : ""
              }`}
           >
             {isLoading ? (

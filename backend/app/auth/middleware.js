@@ -1,8 +1,8 @@
 const { compareSync } = require('bcrypt');
-const { getAuth } = require('../config/firebase');
 const { setCurrentUser, logger } = require('../utils/log/index');
 const { logger: log } = require('../utils/log/index');
 const Response = require('../utils/res/index');
+const jwt = require('jsonwebtoken');
 const {
   getBasicTokenByClientIdController,
   allowedToAccessResourceController,
@@ -14,6 +14,7 @@ const userRepo = new UserRepository();
 const authorizer = async (req, res, next) => {
   try {
     const authToken = req.headers.Authorization || req.headers.authorization;
+    log.info(`🔍 Request URL: ${req.originalUrl || req.url}`);
     if (!authToken) {
       log.warn('❌ Authentication Token Not Found');
       const response = new Response(
@@ -80,15 +81,16 @@ const handleAuthRoutes = async ({ token, req, res, next }) => {
 
 const handleBearer = async ({ token, req, res, next }) => {
   try {
-    log.info(`🔍 Verifying Firebase token`);
-
-    // Verify Firebase ID token
+    // Verify JWT token
     let decodedToken;
     try {
-      decodedToken = await getAuth().verifyIdToken(token);
-      log.info(`✅ Firebase token verified for UID: ${decodedToken.uid}`);
-    } catch (error) {
-      log.error(`❌ Firebase token verification failed: ${error.message}`);
+      decodedToken = jwt.verify(
+        token,
+        process.env.JWT_SECRET || 'your-secret-key',
+      );
+      log.info(`✅ JWT token verified for user: ${decodedToken.userId}`);
+    } catch (jwtError) {
+      log.error(`❌ JWT token verification failed: ${jwtError.message}`);
       const response = new Response(
         'error',
         401,
@@ -98,18 +100,24 @@ const handleBearer = async ({ token, req, res, next }) => {
       return res.status(response.statusCode).json(response.toJSON());
     }
 
-    // Get user from database using Firebase UID
-    const user = await userRepo.findByFirebaseUid(decodedToken.uid);
+    const tokenType = decodedToken.type || 'jwt';
+    const permissions = decodedToken.permissions || [];
+
+    log.info(`🔍 Token type: ${tokenType}`);
+    log.info(`🔍 Permissions: ${permissions}`);
+
+    // Get user from database using userId from JWT
+    const user = await userRepo.findUserWithRoles(decodedToken.userId);
 
     if (!user) {
-      log.warn(`❌ User not found for Firebase UID: ${decodedToken.uid}`);
+      log.warn(`❌ User not found for userId: ${decodedToken.userId}`);
       const response = new Response('error', 401, 'User not found', null);
       return res.status(response.statusCode).json(response.toJSON());
     }
 
     // Check if user is active
-    if (!user.enable || user.deleted) {
-      log.warn(`❌ User account is disabled or deleted: ${user.userName}`);
+    if (!user || !user.enable || user.deleted) {
+      log.warn(`❌ User account is disabled or deleted`);
       const response = new Response(
         'error',
         401,
@@ -124,17 +132,12 @@ const handleBearer = async ({ token, req, res, next }) => {
     }`;
     log.info(`🔍 Checking access for resource: ${requestedResource}`);
 
-    logger.info('user authenticated');
-    const isAdmin = user.roles.some((role) => role.name === 'root');
-    if (!isAdmin) {
-      const accessResponse = { status: 'success', data: true };
-      // allowedToAccessResourceController(
-      //   user,
-      //   requestedResource
-      // );
-      if (accessResponse.status === 'error' || !accessResponse.data) {
+    // Check permissions based on token type
+    if (tokenType === 'otp_verification') {
+      // For OTP verification tokens, only check JWT permissions
+      if (!permissions.includes(requestedResource)) {
         log.warn(
-          `❌ Access denied for user: ${user.userName} to resource: ${requestedResource}`,
+          `❌ Access denied for OTP token to resource: ${requestedResource}`,
         );
         const response = new Response(
           'error',
@@ -143,6 +146,45 @@ const handleBearer = async ({ token, req, res, next }) => {
           null,
         );
         return res.status(response.statusCode).json(response.toJSON());
+      }
+    } else {
+      // For full_access tokens, check role-based permissions
+      logger.info('user authenticated');
+      const isAdmin =
+        user.roles && user.roles.some((role) => role.name === 'root');
+      if (!isAdmin) {
+        // Collect all permissions from user's roles
+        const userPermissions = [];
+        if (user.roles) {
+          for (const role of user.roles) {
+            if (role.permissions) {
+              for (const permission of role.permissions) {
+                if (permission.enable && !permission.deleted) {
+                  userPermissions.push(permission.api);
+                }
+              }
+            }
+          }
+        }
+
+        // For full_access JWT tokens, also check token permissions
+        if (tokenType === 'full_access' && permissions.length > 0) {
+          userPermissions.push(...permissions);
+        }
+
+        // Check if user has permission for requested resource
+        if (!userPermissions.includes(requestedResource)) {
+          log.warn(
+            `❌ Access denied for user: ${user.userName} to resource: ${requestedResource}`,
+          );
+          const response = new Response(
+            'error',
+            403,
+            'Not authorized to access this resource',
+            null,
+          );
+          return res.status(response.statusCode).json(response.toJSON());
+        }
       }
     }
 

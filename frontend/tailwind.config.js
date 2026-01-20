@@ -55,6 +55,22 @@ module.exports = {
       },
       fontFamily: {
         josefin: ["var(--font-josefin)"],
+        quicksand: ["var(--font-quicksand)"],
+        pirata: ["var(--font-pirata)"],
+        noto: ["var(--font-noto)"],
+        // make Quicksand the default `sans` so `font-sans` uses Quicksand
+        sans: [
+          "var(--font-quicksand)",
+          "var(--font-josefin)",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "Noto Sans",
+          "sans-serif",
+        ],
       },
       width: {
         61: "15.25rem",

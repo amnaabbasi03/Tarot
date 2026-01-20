@@ -277,7 +277,7 @@ async function chargeUserCard(data, userId) {
       user.stripeCustomerId,
       paymentMethodId,
       amount,
-      currency,
+      currency || 'usd',
     );
     log.info(`✅ Payment intent created: ${paymentIntent.id}`);
 
